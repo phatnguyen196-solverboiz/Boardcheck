@@ -5,7 +5,7 @@ import type { VisionObservations } from '../../core/src/index.ts';
 import type { ApiConfig } from './config.ts';
 import { ApiError } from './errors.ts';
 import { inspectImage, MAX_IMAGES, MAX_IMAGE_BYTES, MAX_BODY_BYTES } from './images.ts';
-import { analyzeVision } from './vision.ts';
+import { configuredProviders, createVisionRouter } from './vision-fallback.ts';
 import { predictPhysics } from './physics.ts';
 
 interface Dependencies { fetcher?: typeof fetch; now?: () => number }
@@ -44,6 +44,7 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
 export function createApiHandler(config: ApiConfig, dependencies: Dependencies = {}) {
   const fetcher = dependencies.fetcher || fetch;
   const now = dependencies.now || Date.now;
+  const analyzeVision = createVisionRouter(config, fetcher, now);
   const analyses = new Map<string, AnalysisRecord>();
   let inFlight = 0;
   let rateWindow = now();
@@ -58,7 +59,7 @@ export function createApiHandler(config: ApiConfig, dependencies: Dependencies =
       if (request.method === 'GET' && path === '/api/status') {
         send(response, 200, {
           version: '0.1.0',
-          vision: { configured: Boolean(config.apiKey), provider: 'openai', model: config.visionModel },
+          vision: { configured: configuredProviders(config).length > 0, provider: configuredProviders(config)[0]?.provider || null, model: configuredProviders(config)[0]?.model || null, providers: configuredProviders(config) },
           physics: { configured: Boolean(config.pinnServiceUrl) },
           limits: { maxImages: MAX_IMAGES, maxImageBytes: MAX_IMAGE_BYTES },
         });
@@ -82,14 +83,15 @@ export function createApiHandler(config: ApiConfig, dependencies: Dependencies =
           const images = input.images.map(inspectImage);
           const abort = new AbortController();
           response.once('close', () => { if (!response.writableEnded) abort.abort(); });
-          const observations = await analyzeVision(input, config, fetcher, abort.signal);
+          const vision = await analyzeVision(input, abort.signal);
+          const observations = vision.observations;
           const id = randomUUID();
           for (const [key, record] of analyses) if (record.expiresAt < now()) analyses.delete(key);
           if (analyses.size >= 20) analyses.delete(analyses.keys().next().value!);
           analyses.set(id, { observations, expiresAt: now() + 60 * 60_000 });
           send(response, 200, {
             id, createdAt: new Date(now()).toISOString(), images,
-            vision: { provider: 'openai', model: config.visionModel, observations },
+            vision,
             physics: pendingPhysicsAssessment(),
           });
         } else {

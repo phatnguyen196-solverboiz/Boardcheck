@@ -39,10 +39,13 @@ Copy-Item .env.example .env
 The workbench opens at `http://127.0.0.1:5173`. Without a key it can still preview photos
 and display the missing configuration.
 
-Configure the vision provider on the server using the root `.env.example`. The API uses
-`OPENAI_API_KEY` and configurable `VISION_MODEL`, with optional `OPENAI_BASE_URL`,
-`PINN_SERVICE_URL`, and `API_PORT` (local default 8787). The example model is configurable;
-its accuracy on PCB photos needs the vision benchmark. Never put an API key in browser
+Configure vision keys on the server using the root `.env.example`. With free-tier accounts,
+the API tries `GEMINI_API_KEY`, `GROQ_API_KEY`, then `OPENROUTER_API_KEY` and moves to the
+next when one is rate limited. OpenAI remains available with `OPENAI_API_KEY`; when free
+providers are configured it needs `VISION_ALLOW_OPENAI_FALLBACK=1` to join their chain.
+See `docs/API.md` for cooldowns and billing caveats. Model accuracy on PCB photos still
+needs the vision benchmark. Optional `PINN_SERVICE_URL` and `API_PORT` (local default 8787)
+configure other services. Never put an API key in browser
 code or a `VITE_` variable. The local
 app should report an explicit configuration state when the provider or PINN service is absent.
 

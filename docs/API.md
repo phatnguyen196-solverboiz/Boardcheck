@@ -6,7 +6,8 @@ schemas and validators are in `packages/core/src`.
 
 ## Status
 
-`GET /api/status` reports version, provider/model, configuration presence and image limits,
+`GET /api/status` reports version, the first configured provider/model, provider order,
+configuration presence and image limits,
 never a credential. `physics.configured` means an endpoint URL exists, not that a trained
 model has been loaded or scientifically validated.
 
@@ -26,11 +27,30 @@ Success returns `{id, createdAt, images, vision, physics}`. Image metadata inclu
 sides, dimensions, MIME and hashes, not image bytes. `vision` contains provider, model and
 validated observations. Default `physics` explicitly reports no connected PINN model.
 
-The adapter sends `store: false`. Clicking analysis sends images to the configured provider;
-provider retention terms still apply. The app does not persist uploaded images or log raw
+The OpenAI adapter sends `store: false`. Clicking analysis sends images to the configured
+provider; provider retention terms still apply. The app does not persist uploaded images or log raw
 provider responses. Observation sessions expire after one hour; expired records are pruned
 on a subsequent analysis. At most twenty records are retained and all disappear on restart.
 No database or photo archive is implemented.
+
+### Vision provider fallback
+
+Set server-side keys in an ignored `.env` file (see `.env.example`). If available, each analysis
+tries Gemini (`gemini-2.5-flash`), then Groq (`qwen/qwen3.8-27b`), then OpenRouter
+(`nvidia/nemotron-3.5-super-vl:free`). A provider that returns 429 is skipped for one hour
+in this API process; the next provider receives the same photos. The server also moves on
+after credential, transport, provider-response or validation failures. It does not retry a
+request on the same provider during that attempt. Refusal and invalid input stop the chain.
+The response identifies the provider and model that actually succeeded. Cooldowns reset on
+server restart. When all configured providers fail, the API returns an error and no board is
+invented. An OpenRouter model must end in `:free` to enter this fallback chain.
+
+With free providers configured, OpenAI is excluded unless `VISION_ALLOW_OPENAI_FALLBACK=1`.
+For backward compatibility, an installation with only `OPENAI_API_KEY` still uses OpenAI.
+Free-tier status for Gemini and Groq depends on the provider account's billing settings;
+the API cannot prove that an upgraded account remains free. Keep those accounts on their
+free tiers to avoid charges. Free capacity, model availability and privacy terms may change.
+No live provider call has been verified without user-supplied credentials.
 
 ## PINN integration
 

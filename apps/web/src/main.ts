@@ -377,7 +377,7 @@ async function analyze(): Promise<void> {
     selectedId = data.vision.observations.components[0]?.id ?? null;
     const first = data.vision.observations.components[0];
     if (first && (first.imageId === 'top' || first.imageId === 'bottom')) activeSide = first.imageId;
-    element('result-provenance').textContent = `${data.vision.model} · ${new Date(data.createdAt).toLocaleString('vi-VN')} · ${data.id}`;
+    element('result-provenance').textContent = `${data.vision.provider} / ${data.vision.model} · ${new Date(data.createdAt).toLocaleString('vi-VN')} · ${data.id}`;
     showNotice('Đã nhận kết quả từ ảnh. Các vai trò và đường nối suy luận cần được đối chiếu trước khi dùng cho dự đoán vật lý.', 'info');
   } catch (error) {
     if (!(error instanceof DOMException && error.name === 'AbortError')) showNotice(error instanceof Error ? error.message : 'Không kết nối được dịch vụ phân tích.', 'error');
@@ -392,7 +392,7 @@ async function loadStatus(): Promise<void> {
     const ready = serviceStatus.vision.configured;
     element('server-state').className = `server-state ${ready ? 'ready' : 'offline'}`;
     element('server-state').textContent = ready ? `Vision API · ${serviceStatus.vision.model || 'Sẵn sàng'}` : 'Vision API chưa cấu hình';
-    if (!ready) showNotice('Chưa có cấu hình Vision API trên máy chủ. Điền OPENAI_API_KEY và VISION_MODEL trong .env rồi khởi động lại dịch vụ. Bạn vẫn có thể chọn và xem ảnh.', 'info');
+    if (!ready) showNotice('Chưa có khóa API thị giác trên máy chủ. Điền một trong các khóa Gemini, Groq, OpenRouter hoặc OpenAI trong .env rồi khởi động lại dịch vụ. Bạn vẫn có thể chọn và xem ảnh.', 'info');
   } catch {
     element('server-state').className = 'server-state offline';
     element('server-state').textContent = 'Chưa kết nối dịch vụ';

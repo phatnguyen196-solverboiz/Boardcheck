@@ -95,3 +95,19 @@ Tasks: BC-001 through BC-005. Owners: repo_docs, core_contracts, photo_web, inte
 - The local working tree matched the pushed branch before this documentation-only entry.
 - The temporary QA browser and owned preview server were stopped after verification.
 - Live vision and scientific PINN validation remain the explicit next-step limits above.
+
+## 2026-11-27 BC-006 free-tier vision routing
+
+Owner/worktree: integrator, main working tree. Files: API config, vision router and tests,
+API docs, environment example, task log. Gemini → Groq → OpenRouter are tried when their
+server keys are configured. A provider returning 429 enters a one-hour in-memory cooldown;
+the next request skips it. OpenAI is used alone for existing OpenAI-only setups and is
+excluded from a mixed setup unless explicitly enabled. OpenRouter requires a `:free` model.
+The analysis response records the provider that succeeded. No provider keys, photos or
+upstream response bodies are logged or committed.
+
+`npm run check` passed: TypeScript, 48 tests in six files, production build. Tests use
+mocked provider transports, including quota fallback and cooldown. No live Gemini/Groq/
+OpenRouter request or board-quality benchmark was run because no keys were provided.
+Gemini/Groq billing tier must be controlled in each provider account; the application
+cannot verify account charges itself.

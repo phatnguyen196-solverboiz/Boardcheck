@@ -13,6 +13,7 @@ worktree, and file boundaries before editing. Status values: `ready`, `active`, 
 | BC-003 | Photo API and provider adapter | integrator | done | BC-002 | packages/api, scripts, root configuration | Server key; upload checks; provider error handling; no fabricated physics result |
 | BC-004 | Image-first workbench | photo_web | done | BC-002, BC-003 | apps/web/index.html, apps/web/src | Upload, real request, evidence overlays, HTML redraw with paths, conditional function explanation, configuration/error states, approximate 3D label |
 | BC-005 | Integrated checks and baseline | integrator | done | BC-001–004 | CI, root configuration, integration tests | Typecheck, tests, build; browser checks; actual results logged; Git baseline reviewed |
+| BC-006 | Free-tier vision provider fallback | integrator | done | BC-003 | packages/api, .env.example, docs/API.md | Gemini/Groq/OpenRouter order; quota cooldown; actual provider attribution; OpenAI fallback opt-in; mock tests |
 
 Root dependency changes are integrator-only. Do not run a second installer or edit the
 lockfile from a parallel task. Coordinate shared schema changes with BC-002.
