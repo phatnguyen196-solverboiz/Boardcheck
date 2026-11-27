@@ -86,3 +86,12 @@ Tasks: BC-001 through BC-005. Owners: repo_docs, core_contracts, photo_web, inte
   initial Git push; the GitHub Actions workflow will run on that push.
 - Next tasks: BC-101 source intake, BC-102 vision benchmark and BC-103 editable topology.
   BC-104 can start scoping the first bounded PINN with its ground-truth requirements.
+
+## 2026-11-27 GitHub baseline published and CI passed
+
+- Initial implementation pushed to `main` at `887fa0ca6a992361cc90efc17b4595baa24142f3`.
+- GitHub Actions `Check` completed successfully for that implementation:
+  https://github.com/phatnguyen196-solverboiz/Boardcheck/actions/runs/45977839924
+- The local working tree matched the pushed branch before this documentation-only entry.
+- The temporary QA browser and owned preview server were stopped after verification.
+- Live vision and scientific PINN validation remain the explicit next-step limits above.
