@@ -1,0 +1,172 @@
+{
+  "version": 1,
+  "scope": "whole",
+  "boundary": "Synthetic single-sided coupon, ideal 0 to 3 V pulse on IN, OUT unloaded.",
+  "evidence": {
+    "r1": {
+      "kind": "photo",
+      "source": "top.svg (synthetic), 480x150",
+      "detail": "R1 body marked 102, x=145..225 y=55..85"
+    },
+    "r2": {
+      "kind": "photo",
+      "source": "top.svg (synthetic), 480x150",
+      "detail": "R2 body marked 202, x=290..370 y=55..85"
+    },
+    "input": {
+      "kind": "photo",
+      "source": "top.svg (synthetic), 480x150",
+      "detail": "Left copper strip, IN pad to left R1 pad"
+    },
+    "middle": {
+      "kind": "photo",
+      "source": "top.svg (synthetic), 480x150",
+      "detail": "VOUT copper, right R1 pad to left R2 pad and test point"
+    },
+    "ground": {
+      "kind": "photo",
+      "source": "top.svg (synthetic), 480x150",
+      "detail": "Right copper strip, right R2 pad to 0V pad"
+    },
+    "bench": {
+      "kind": "assumption",
+      "source": "fixture testbench",
+      "detail": "External ideal source. DC setting 3 V. For transient use a 0 to 3 V pulse with 1 us edges, 10 us delay, 40 us width, 100 us period."
+    }
+  },
+  "parts": [
+    {
+      "ref": "R1",
+      "type": "R",
+      "evidence": "r1",
+      "value": 1000,
+      "value_evidence": "r1",
+      "pins": {
+        "1": {
+          "net": "IN",
+          "evidence": "input"
+        },
+        "2": {
+          "net": "OUT",
+          "evidence": "middle"
+        }
+      },
+      "order": [
+        "1",
+        "2"
+      ],
+      "location": {
+        "box": [
+          0.29,
+          0.34,
+          0.19,
+          0.25
+        ],
+        "view": "top"
+      }
+    },
+    {
+      "ref": "R2",
+      "type": "R",
+      "evidence": "r2",
+      "value": 2000,
+      "value_evidence": "r2",
+      "pins": {
+        "1": {
+          "net": "OUT",
+          "evidence": "middle"
+        },
+        "2": {
+          "net": "0",
+          "evidence": "ground"
+        }
+      },
+      "order": [
+        "1",
+        "2"
+      ],
+      "location": {
+        "box": [
+          0.59,
+          0.34,
+          0.19,
+          0.25
+        ],
+        "view": "top"
+      }
+    },
+    {
+      "ref": "INPAD",
+      "type": "port",
+      "evidence": "input",
+      "pins": {
+        "1": {
+          "net": "IN",
+          "evidence": "input"
+        }
+      }
+    },
+    {
+      "ref": "TP",
+      "type": "port",
+      "evidence": "middle",
+      "pins": {
+        "1": {
+          "net": "OUT",
+          "evidence": "middle"
+        }
+      }
+    },
+    {
+      "ref": "RETURN",
+      "type": "port",
+      "evidence": "ground",
+      "pins": {
+        "1": {
+          "net": "0",
+          "evidence": "ground"
+        }
+      }
+    },
+    {
+      "ref": "Bench",
+      "type": "V",
+      "evidence": "bench",
+      "value": 3,
+      "value_evidence": "bench",
+      "order": [
+        "p",
+        "n"
+      ],
+      "pins": {
+        "p": {
+          "net": "IN",
+          "evidence": "bench"
+        },
+        "n": {
+          "net": "0",
+          "evidence": "bench"
+        }
+      },
+      "pulse": [
+        0,
+        3,
+        1E-05,
+        1E-06,
+        1E-06,
+        4E-05,
+        0.0001
+      ],
+      "external": true
+    }
+  ],
+  "unknowns": [],
+  "probe": "OUT",
+  "analysis": {
+    "step_s": 1E-06,
+    "stop_s": 0.0002
+  },
+  "views": {
+    "top": "top.svg"
+  }
+}

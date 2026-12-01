@@ -1,0 +1,44 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boardcheck · Tín hiệu trên mạch</title><style>
+*{box-sizing:border-box}body{background:#101a20;color:#e1eded;font:16px/1.5 system-ui;margin:auto;max-width:1150px;padding:2rem}h1{font-size:2rem;margin:0}h2{font-size:1.25rem}section{background:#19272e;padding:1.2rem;border-radius:.6rem;margin:1rem 0}select,button{font:inherit;color:inherit;background:#243840;border:1px solid #65888c;padding:.3rem .7rem;border-radius:.25rem}label{display:inline-block;margin:.3rem}#board{position:relative;display:inline-block;max-width:100%}img{display:block;max-width:100%;max-height:500px}#board button{position:absolute;background:#70f0b122;border:2px solid #a3e6ca;padding:0}#board button.active{background:#ffcb5c55;border-color:#ffce68}svg{width:100%;height:120px;background:#102027;border-radius:4px}polyline{stroke:#64dfbf;stroke-width:2;fill:none;vector-effect:non-scaling-stroke}td,th{text-align:left;padding:.3rem .6rem;border-bottom:1px solid #34454d}input{width:min(55vw,460px)}#plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}figure{margin:0}small{color:#bdd0d0}pre{white-space:pre-wrap}</style>
+<h1>Boardcheck</h1><p id="state"></p><p id="boundary"></p><pre id="issues"></pre>
+<details><summary>Sơ đồ điện và giả định</summary><p id="coverage"></p><pre id="assumptions"></pre><img id="schematic" alt="Sơ đồ điện theo nhãn net" style="max-height:none"></details>
+<section id="photo"><label>Mặt bo <select id="view"></select></label><br><div id="board"><img id="img" alt="Ảnh bo mạch"></div></section>
+<section><label>Linh kiện <select id="ref"></select></label><label>Chân đo <select id="pin"></select></label><label>So với <select id="neg"></select></label><p id="source"></p><table><thead><tr><th>Chân</th><th>Net</th><th>Bằng chứng</th></tr></thead><tbody id="table"></tbody></table></section>
+<section id="signals"><h2>Tín hiệu mô phỏng</h2><div id="plots"></div><p><label id="slider">Thời điểm <input id="time" type="range" min="0" value="0"></label> <output id="read"></output></p><small>Dòng dương đi vào chân. Công suất dương là công suất linh kiện hấp thụ. Điện áp hiển thị theo hai điểm đã chọn.</small></section>
+<script>
+const d=/*CASE_DATA*/null;
+const el=id=>document.getElementById(id), node=tag=>document.createElement(tag);
+el('schematic').src=d.schematic;
+el('coverage').textContent=d.status.board_parts+' linh kiện và điểm nối trên bo · '+d.status.assigned_board_pins+'/'+d.status.board_pins+' chân đã gán net';
+el('assumptions').textContent=Object.values(d.case.evidence).filter(e=>e.kind==='assumption').map(e=>e.source+' · '+e.detail).join('\n');
+const states={simulated:'Đã mô phỏng',needs_inputs:'Cần bổ sung dữ liệu',simulation_failed:'Mô phỏng chưa thành công'};
+el('state').textContent=states[d.status.state]+' · '+(d.case.scope==='whole'?'Toàn bo theo phạm vi khai báo':'Khối mạch');
+el('boundary').textContent=d.case.boundary;el('issues').textContent=d.status.issues.join('\n');
+function options(id,items){el(id).replaceChildren(...items.map(s=>new Option(s,s)))}
+const parts=d.case.parts;
+options('ref',parts.map(p=>p.ref));options('view',Object.keys(d.views));
+function board(){const v=el('view').value;el('photo').hidden=!v;if(!v)return;el('img').src=d.views[v];
+el('board').querySelectorAll('button').forEach(b=>b.remove());
+for(const p of parts){const a=p.location;if(!a||a.view!==v)continue;const b=node('button'),[x,y,w,h]=a.box;
+Object.assign(b.style,{left:x*100+'%',top:y*100+'%',width:w*100+'%',height:h*100+'%'});b.title=p.ref;b.setAttribute('aria-label',p.ref);b.classList.toggle('active',p.ref===el('ref').value);b.onclick=()=>{el('ref').value=p.ref;part()};el('board').append(b)}}
+function part(){board();const p=parts.find(p=>p.ref===el('ref').value);el('table').replaceChildren();if(!p){el('signals').hidden=true;return}
+const evidence=d.case.evidence[p.evidence];el('source').textContent=[p.type,p.value!=null?p.value+' '+({R:'Ω',C:'F',L:'H',V:'V',I:'A'}[p.type]||''):'',evidence.source,evidence.detail].filter(Boolean).join(' · ');
+for(const [k,a] of Object.entries(p.pins)){const row=node('tr'),e=d.case.evidence[a.evidence];for(const s of [k,a.net??'?',e.kind+' · '+e.source+' · '+e.detail]){const cell=node('td');cell.textContent=s;row.append(cell)}el('table').append(row)}
+const keys=Object.keys(p.pins);options('pin',keys);options('neg',['(0 V)',...keys]);if(keys.length===2)el('neg').value=keys[1];plot()}
+const fmt=v=>Number(v.toPrecision(5)).toString();
+function plot(){const a=d.results[el('ref').value];el('signals').hidden=!a;if(!a)return;
+const pin=el('pin').value,neg=el('neg').value,ref=a.v[neg];const t=d.times,last=t.length-1;
+const series=[['Điện áp','V',a.v[pin].map((v,i)=>v-(ref?ref[i]:0))],['Dòng qua chân '+pin,'A',a.i[pin]],['Công suất toàn linh kiện','W',a.p]];
+const wrap=el('plots');wrap.replaceChildren();const i=Math.min(+el('time').value,last);el('slider').hidden=last===0;el('time').max=last;el('read').textContent=last?'t = '+fmt(t[i])+' s':'Điểm làm việc DC';
+for(const [name,unit,values] of series){const f=node('figure'),c=node('figcaption');f.append(c);wrap.append(f);
+if(!values){c.textContent=name+' · không có nhánh đo';continue}
+c.textContent=name+' · '+fmt(values[i])+' '+unit;if(!last)continue;
+const lo=values.reduce((a,b)=>Math.min(a,b),Infinity),hi=values.reduce((a,b)=>Math.max(a,b),-Infinity);
+const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),line=document.createElementNS(ns,'polyline');
+svg.setAttribute('viewBox','0 0 500 100');svg.setAttribute('preserveAspectRatio','none');const x=k=>(t[k]-t[0])/(t[last]-t[0])*500;
+line.setAttribute('points',values.map((v,k)=>x(k)+','+(hi===lo?50:96-92*(v-lo)/(hi-lo))).join(' '));svg.append(line);
+const cursor=document.createElementNS(ns,'line');for(const [key,val] of Object.entries({x1:x(i),x2:x(i),y1:0,y2:100,stroke:'#ffce68'}))cursor.setAttribute(key,val);svg.append(cursor);f.append(svg);
+const scale=node('small');scale.textContent=fmt(lo)+' … '+fmt(hi)+' '+unit+' | '+fmt(t[0])+' … '+fmt(t[last])+' s';f.append(scale)}}
+el('ref').onchange=part;el('view').onchange=board;el('pin').onchange=plot;el('neg').onchange=plot;el('time').oninput=plot;part();
+</script></html>

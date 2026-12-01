@@ -1,0 +1,4 @@
+interface:
+  display_name: "Boardcheck"
+  short_description: "Dựng mạch từ ảnh PCB và xem tín hiệu từng linh kiện"
+  default_prompt: "Dùng $boardcheck dựng lại mạch từ ảnh đính kèm và mô phỏng điện áp, dòng, công suất theo từng linh kiện."

@@ -1,92 +1,42 @@
 # Boardcheck
 
-Boardcheck turns photographs of real printed circuit boards into structured visual
-observations, then combines verified circuit information with physics-informed neural
-networks to investigate possible noise and faults.
+Skill cho agent có thị giác để đọc ảnh PCB, dựng sơ đồ đến từng chân và mô phỏng bằng ngspice. Trong báo cáo HTML, bấm linh kiện trên ảnh bo hoặc chọn REF, chọn hai chân để xem hiệu điện thế, dòng đi vào chân và công suất tức thời của linh kiện. Thanh thời gian cho phép đọc giá trị tại từng mẫu.
 
-The main flow is **photo → vision AI → evidence-linked circuit draft → physical input
-verification → PINN prediction → locations and explanations on the board**. Image annotations,
-an HTML redraw with paths, and an approximate 3D view help users inspect the result.
-The intended users are people learning
-electronics and technicians diagnosing boards.
+## Dùng với agent
 
-## Bootstrap scope
+Chép nguyên thư mục [skills/boardcheck](skills/boardcheck) vào thư mục skills của agent. Với Codex, có thể đặt tại `~/.agents/skills/boardcheck` hoặc `.agents/skills/boardcheck` trong dự án. Cũng có thể yêu cầu agent mở trực tiếp [SKILL.md](skills/boardcheck/SKILL.md) trong checkout này.
 
-The first milestone establishes photo upload, a server-side vision API boundary, validated
-analysis contracts, linked image annotations, and explicit PINN readiness states. It does
-not include trained PINN weights or a completed PCB training dataset. A photo alone cannot
-confirm hidden copper, unmarked component values, operating conditions, or an actual fault.
+> Dùng $boardcheck dựng lại mạch từ hai ảnh mặt trên và mặt dưới. Nguồn vào 5 V, đầu ra có tải 1 kΩ. Cho tôi sơ đồ, dạng sóng ở từng chân, dòng và công suất từng linh kiện. Đánh dấu các đường nối cần đo thêm.
 
-The app must show what was observed, what was inferred, and what additional information
-the physical model needs. Approximate geometry is labeled as such. A visual finding is
-kept separate from a PINN prediction.
+Agent đọc trực tiếp ảnh đính kèm. Python xử lý bảng chân–net do agent lập. Cần Python 3.10+ để xuất sơ đồ và ngspice để tính tín hiệu. [Tải ngspice](https://ngspice.sourceforge.io/download.html)
 
-## Development
+## Chạy mạch mẫu
 
-Use Node.js 22.12 or newer and npm. From the repository root:
+Từ gốc repository, chạy lệnh sau với một thư mục kết quả mới.
 
 ```sh
-npm ci
-npm run dev
+python skills/boardcheck/scripts/simulate.py examples/divider/case.json runs/divider
 ```
 
-Before starting, copy `.env.example` to `.env` and fill the server key. In PowerShell:
+Nếu ngspice nằm ngoài PATH, thêm `--ngspice "đường/dẫn/đến/ngspice"`. Mở `runs/divider/report.html` trong trình duyệt. Mạch mẫu dùng ảnh minh họa một mặt, R1 = 1 kΩ và R2 = 2 kΩ, kích bằng xung 0–3 V. Ở đoạn xung cao, OUT đạt 2 V, dòng qua mỗi điện trở 1 mA, R1 tiêu tán 1 mW và R2 tiêu tán 2 mW.
 
-```powershell
-Copy-Item .env.example .env
-```
+| Tệp | Dùng để |
+|---|---|
+| case.json và ảnh đầu vào | Sửa bằng chứng, vị trí và giả định trước khi chạy lại |
+| schematic.svg, connectivity.mmd | Đọc sơ đồ ký hiệu theo nhãn net và kiểm tra quan hệ giữa từng chân với net |
+| bom.csv, pins.csv, status.json | Kiểm kê linh kiện và kiểm tra độ phủ, chân thiếu và trạng thái chạy |
+| board.cir, probes.json | Kiểm tra netlist, thứ tự chân mô hình và ánh xạ đầu dò |
+| board.raw, ngspice.log, signals.csv | Xem dữ liệu gốc, log và số liệu theo từng mẫu |
+| report.html | Xem ảnh và đồ thị tương tác ngoại tuyến |
 
-The workbench opens at `http://127.0.0.1:5173`. Without a key it can still preview photos
-and display the missing configuration.
+Case còn nút bị che hoặc thiếu trị số vẫn xuất được sơ đồ, bảng chân và báo cáo. Agent có thể tạo case riêng cho khối đã biết đủ nguồn và tải. Với MCU, bo nhiều lớp và IC đặc thù, mức mô phỏng toàn bo phụ thuộc vào thông tin đường nối, model linh kiện và hành vi firmware có được.
 
-Configure vision keys on the server using the root `.env.example`. With free-tier accounts,
-the API tries `GEMINI_API_KEY`, `GROQ_API_KEY`, then `OPENROUTER_API_KEY` and moves to the
-next when one is rate limited. OpenAI remains available with `OPENAI_API_KEY`; when free
-providers are configured it needs `VISION_ALLOW_OPENAI_FALLBACK=1` to join their chain.
-See `docs/API.md` for cooldowns and billing caveats. Model accuracy on PCB photos still
-needs the vision benchmark. Optional `PINN_SERVICE_URL` and `API_PORT` (local default 8787)
-configure other services. Never put an API key in browser
-code or a `VITE_` variable. The local
-app should report an explicit configuration state when the provider or PINN service is absent.
+Các phân tích tích hợp gồm DC và transient. Bộ sinh deck hỗ trợ R/L/C, nguồn V/I, diode, BJT, MOSFET và subcircuit. Tài liệu của skill giải thích cách đưa mô hình hãng vào và cách chọn dạng kích. [Định dạng case](skills/boardcheck/references/case.md) · [Quy trình mô phỏng](skills/boardcheck/references/simulation.md)
+
+## Kiểm thử
 
 ```sh
-npm run typecheck
-npm test
-npm run build
-# All required checks together
-npm run check
+python -m unittest discover -s tests -v
 ```
 
-Tests that mock a provider validate the integration boundary, not the accuracy of a live
-vision model. See the work log for the checks actually completed on a given revision.
-
-## Repository map
-
-| Area | Responsibility |
-| --- | --- |
-| `apps/web` | Photo workbench, image overlays, selection, approximate 3D, result states |
-| `packages/core` | Shared vision and physics contracts, reference validation, readiness rules |
-| `packages/api` | Server-only provider integration and request validation |
-| `docs` | Plan, architecture, task ownership, decisions, sources, and implementation log |
-
-Directories for later model training, benchmarks, and repair retrieval are introduced only
-when their task is claimed and their contracts have been agreed.
-
-## Working with several agents
-
-Start with [AGENTS.md](AGENTS.md), claim a task from [the task board](docs/TASKS.md), and use
-the [handoff format](docs/HANDOFF.md). Shared contracts and dependencies have designated
-owners. Changes enter the shared baseline after review and verification.
-
-- [Product and implementation plan](docs/PLAN.md)
-- [Architecture and evidence boundaries](docs/ARCHITECTURE.md)
-- [Local API and PINN service contract](docs/API.md)
-- [Tasks and agent prompts](docs/TASKS.md)
-- [Decision log](docs/DECISIONS.md)
-- [Implementation log](docs/WORKLOG.md)
-- [Validation and model release gates](docs/VALIDATION.md)
-- [Bootstrap verification](docs/QA.md)
-- [Research source catalog](docs/SOURCE_CATALOG.md)
-
-Public research links are a discovery catalog, not a licensed training corpus. Dataset,
-model, image, and repair-case reuse rights must be checked separately.
+Bộ kiểm thử so sánh kết quả SPICE với nghiệm giải tích và kiểm tra trường hợp thiếu dữ liệu. Mạch minh họa tổng hợp phục vụ kiểm thử phần mềm. Độ chính xác nhận dạng trên ảnh chụp bo thật cần được đánh giá riêng.
