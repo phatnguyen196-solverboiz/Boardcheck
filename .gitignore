@@ -1,12 +1,6 @@
-node_modules/
-dist/
-.vite/
-coverage/
-playwright-report/
-test-results/
+__pycache__/
+*.pyc
+runs/
 .env
-.env.*
-!.env.example
-*.log
 .DS_Store
 Thumbs.db
