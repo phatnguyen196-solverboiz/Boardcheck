@@ -8,9 +8,9 @@ const image = {
   dataUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jJ1kAAAAASUVORK5CYII=',
 };
 const observations = {
-  summary: 'Một ảnh thử, chưa đủ dữ liệu kết luận.',
-  components: [{ id: 'c1', imageId: 'top', kind: 'capacitor', designator: null, marking: null, valueText: null, bounds: { x: 0.2, y: 0.2, width: 0.2, height: 0.2 }, confidence: 'low', evidence: 'Vỏ linh kiện nhìn giống tụ.', functionHypothesis: null, operationExplanation: null }],
-  connections: [], findings: [], unknowns: ['Không thấy mặt sau.'],
+  summary: 'One test photo is not enough to reach a conclusion.',
+  components: [{ id: 'c1', imageId: 'top', kind: 'capacitor', designator: null, marking: null, valueText: null, bounds: { x: 0.2, y: 0.2, width: 0.2, height: 0.2 }, confidence: 'low', evidence: 'The component housing looks like a capacitor.', functionHypothesis: null, operationExplanation: null }],
+  connections: [], findings: [], unknowns: ['The back is not visible.'],
 };
 const config = { ...loadConfig({}), apiKey: 'unit-test-key' };
 
@@ -69,7 +69,7 @@ describe('image boundary', () => {
     expect(metadata).not.toHaveProperty('dataUrl');
   });
   it('rejects a MIME label that disagrees with the file signature', () => {
-    expect(() => inspectImage({ ...image, dataUrl: image.dataUrl.replace('image/png', 'image/jpeg') })).toThrow('Định dạng');
+    expect(() => inspectImage({ ...image, dataUrl: image.dataUrl.replace('image/png', 'image/jpeg') })).toThrow('The file format');
   });
   it('rejects malformed base64 and oversized files before upstream requests', () => {
     expect(() => inspectImage({ ...image, dataUrl: 'data:image/png;base64,not a photo' })).toThrow();

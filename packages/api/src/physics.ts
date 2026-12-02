@@ -25,6 +25,6 @@ export async function predictPhysics(
     }
     return result;
   } catch {
-    throw new ApiError(502, 'physics_unavailable', 'Dịch vụ PINN chưa trả kết quả và thông tin model hợp lệ. Chưa hiển thị dự đoán vật lý.');
+    throw new ApiError(502, 'physics_unavailable', 'The PINN service did not return valid results and model information. No physics predictions are shown.');
   }
 }

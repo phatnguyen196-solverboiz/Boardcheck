@@ -28,7 +28,7 @@ export function configuredProviders(config: ApiConfig): Array<{ provider: Vision
 
 function checkedObservations(text: string, request: AnalyzeRequest): VisionObservations {
   try { return parseVisionObservations(JSON.parse(text), request.images.map((image) => image.id)); }
-  catch { throw new ApiError(502, 'vision_invalid_observations', 'Kết quả AI không qua kiểm tra dữ liệu. Chưa dựng board từ kết quả này.'); }
+  catch { throw new ApiError(502, 'vision_invalid_observations', 'AI results did not pass validation. No board reconstruction was generated from them.'); }
 }
 
 async function postJson(url: string, key: string, body: unknown, fetcher: Fetch, signal?: AbortSignal, google = false): Promise<unknown> {
@@ -40,19 +40,19 @@ async function postJson(url: string, key: string, body: unknown, fetcher: Fetch,
       body: JSON.stringify(body),
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(90_000)]) : AbortSignal.timeout(90_000),
     });
-  } catch { throw new ApiError(502, 'vision_unreachable', 'Không kết nối được API thị giác hoặc yêu cầu đã hết thời gian.'); }
-  if (response.status === 429) throw new ApiError(429, 'vision_rate_limited', 'API thị giác đã chạm hạn mức.');
-  if ([401, 403].includes(response.status)) throw new ApiError(503, 'vision_credentials', 'Khóa API chưa hợp lệ hoặc chưa có quyền dùng model đã cấu hình.');
-  if (!response.ok) throw new ApiError(502, 'vision_rejected', 'API thị giác từ chối yêu cầu. Kiểm tra model và cấu hình máy chủ.');
+  } catch { throw new ApiError(502, 'vision_unreachable', 'Could not reach the vision API, or the request timed out.'); }
+  if (response.status === 429) throw new ApiError(429, 'vision_rate_limited', 'The vision API has reached its rate limit.');
+  if ([401, 403].includes(response.status)) throw new ApiError(503, 'vision_credentials', 'The API key is invalid or does not have access to the configured model.');
+  if (!response.ok) throw new ApiError(502, 'vision_rejected', 'The vision API rejected the request. Check the model and server configuration.');
   try { return await response.json(); }
-  catch { throw new ApiError(502, 'vision_invalid_response', 'API thị giác trả dữ liệu không đọc được.'); }
+  catch { throw new ApiError(502, 'vision_invalid_response', 'The vision API returned unreadable data.'); }
 }
 
 async function callGemini(request: AnalyzeRequest, config: ApiConfig, fetcher: Fetch, signal?: AbortSignal): Promise<VisionObservations> {
   const parts: unknown[] = [{ text: VISION_PROMPT }];
   for (const image of request.images) {
     const match = /^data:(image\/(?:png|jpeg|webp));base64,(.+)$/s.exec(image.dataUrl);
-    if (!match) throw new ApiError(400, 'invalid_image', 'Ảnh không đúng định dạng.');
+    if (!match) throw new ApiError(400, 'invalid_image', 'The image has an invalid format.');
     parts.push({ text: `imageId=${image.id}; side=${image.side}` });
     parts.push({ inlineData: { mimeType: match[1], data: match[2] } });
   }
@@ -64,11 +64,11 @@ async function callGemini(request: AnalyzeRequest, config: ApiConfig, fetcher: F
   );
   const payload = result as { candidates?: Array<{ finishReason?: string; content?: { parts?: Array<{ text?: string }> } }> } | null;
   const candidate = payload?.candidates?.[0];
-  if (!candidate || candidate.finishReason === 'SAFETY') throw new ApiError(422, 'vision_refused', 'Model không thể phân tích ảnh này.');
-  if (candidate.finishReason && candidate.finishReason !== 'STOP') throw new ApiError(502, 'vision_incomplete', 'Phân tích chưa hoàn tất.');
-  if (!Array.isArray(candidate.content?.parts)) throw new ApiError(502, 'vision_invalid_response', 'Thiếu kết quả phân tích.');
+  if (!candidate || candidate.finishReason === 'SAFETY') throw new ApiError(422, 'vision_refused', 'The model could not analyze this photo.');
+  if (candidate.finishReason && candidate.finishReason !== 'STOP') throw new ApiError(502, 'vision_incomplete', 'Analysis did not finish.');
+  if (!Array.isArray(candidate.content?.parts)) throw new ApiError(502, 'vision_invalid_response', 'The analysis results are missing.');
   const text = candidate.content.parts.map((part) => typeof part?.text === 'string' ? part.text : '').join('');
-  if (!text) throw new ApiError(502, 'vision_invalid_response', 'Thiếu kết quả phân tích.');
+  if (!text) throw new ApiError(502, 'vision_invalid_response', 'The analysis results are missing.');
   return checkedObservations(text, request);
 }
 
@@ -90,9 +90,9 @@ async function callChat(provider: 'groq' | 'openrouter', request: AnalyzeRequest
   }, fetcher, signal);
   const payload = result as { choices?: Array<{ finish_reason?: string; message?: { content?: string; refusal?: string } }> } | null;
   const choice = payload?.choices?.[0];
-  if (choice?.message?.refusal) throw new ApiError(422, 'vision_refused', 'Model không thể phân tích ảnh này.');
-  if (!choice || choice.finish_reason === 'length') throw new ApiError(502, 'vision_incomplete', 'Phân tích chưa hoàn tất.');
-  if (typeof choice.message?.content !== 'string') throw new ApiError(502, 'vision_invalid_response', 'Thiếu kết quả phân tích.');
+  if (choice?.message?.refusal) throw new ApiError(422, 'vision_refused', 'The model could not analyze this photo.');
+  if (!choice || choice.finish_reason === 'length') throw new ApiError(502, 'vision_incomplete', 'Analysis did not finish.');
+  if (typeof choice.message?.content !== 'string') throw new ApiError(502, 'vision_invalid_response', 'The analysis results are missing.');
   return checkedObservations(choice.message.content, request);
 }
 
@@ -100,11 +100,11 @@ export function createVisionRouter(config: ApiConfig, fetcher: Fetch = fetch, no
   const blockedUntil = new Map<VisionProvider, number>();
   return async (request: AnalyzeRequest, signal?: AbortSignal): Promise<VisionResult> => {
     const providers = configuredProviders(config);
-    if (!providers.length) throw new ApiError(503, 'vision_not_configured', 'Cần cấu hình khóa API thị giác trên máy chủ.');
+    if (!providers.length) throw new ApiError(503, 'vision_not_configured', 'Configure a vision API key on the server.');
     let lastError: ApiError | undefined;
     for (const { provider, model } of providers) {
       if ((blockedUntil.get(provider) || 0) > now()) continue;
-      if (signal?.aborted) throw new ApiError(499, 'request_cancelled', 'Yêu cầu đã bị hủy.');
+      if (signal?.aborted) throw new ApiError(499, 'request_cancelled', 'The request was canceled.');
       try {
         const observations = provider === 'gemini' ? await callGemini(request, config, fetcher, signal)
           : provider === 'openai' ? await analyzeVision(request, config, fetcher, signal)
@@ -118,6 +118,6 @@ export function createVisionRouter(config: ApiConfig, fetcher: Fetch = fetch, no
         if (error.status === 429 || error.code === 'vision_credentials') blockedUntil.set(provider, now() + COOLDOWN_MS);
       }
     }
-    throw lastError || new ApiError(429, 'vision_rate_limited', 'Các API đã cấu hình đang tạm hết hạn mức. Vui lòng thử lại sau.');
+    throw lastError || new ApiError(429, 'vision_rate_limited', 'The configured APIs have temporarily reached their limits. Try again later.');
   };
 }

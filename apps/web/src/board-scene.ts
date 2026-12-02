@@ -16,7 +16,7 @@ export function createBoardScene(container: HTMLElement, onSelect: (id: string) 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setClearColor(0x132d34);
-  renderer.domElement.setAttribute('aria-label', 'Board 3D ước lượng từ vị trí linh kiện trong ảnh; chọn linh kiện bằng danh sách bên cạnh.');
+  renderer.domElement.setAttribute('aria-label', 'Approximate 3D board showing component positions from the photo. Select a component in the adjacent list.');
   renderer.domElement.setAttribute('role', 'img');
   container.append(renderer.domElement);
 

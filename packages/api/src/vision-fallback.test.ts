@@ -3,7 +3,7 @@ import { loadConfig } from './config.ts';
 import { configuredProviders, createVisionRouter } from './vision-fallback.ts';
 
 const photo = { id: 'top', side: 'top' as const, dataUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jJ1kAAAAASUVORK5CYII=' };
-const observations = { summary: 'Chưa xác định được board.', components: [], connections: [], findings: [], unknowns: ['Cần ảnh rõ hơn.'] };
+const observations = { summary: 'The board could not be identified.', components: [], connections: [], findings: [], unknowns: ['A clearer photo is needed.'] };
 
 describe('free vision fallback', () => {
   it('tries configured free providers in order, reports the actual provider and never calls paid OpenAI by default', async () => {

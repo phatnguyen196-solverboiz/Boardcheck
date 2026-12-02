@@ -51,7 +51,7 @@ describe('local API integration', () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
   it('links validated photo observations to a session without exposing source bytes', async () => {
-    const observations = { summary: 'Ảnh chưa rõ linh kiện.', components: [], connections: [], findings: [], unknowns: ['Cần ảnh rõ hơn.'] };
+    const observations = { summary: 'The components are not clear in the photo.', components: [], connections: [], findings: [], unknowns: ['A clearer photo is needed.'] };
     const fetcher = vi.fn(async () => Response.json({ status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(observations) }] }] }));
     const url = await start('configured', fetcher as typeof fetch);
     const response = await fetch(`${url}/api/analyze`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ images: [photo] }) });
